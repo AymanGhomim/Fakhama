@@ -988,3 +988,20 @@ body { color:var(--text); background:var(--bg); }
 .service-steps li span { color:#173f30; background:#e4c34d; }
 .service-price-icon { color:#173f30; background:#e4c34d; }
 .site-footer h4 { color:#f0d56f; }
+/* قائمة الهاتف تستخدم لوحة الزمردي بدل اللون القديم الثابت */
+@media (max-width: 860px) {
+  .main-nav,
+  .site-header .main-nav {
+    background: rgba(22,76,60,.985) !important;
+    border-top: 1px solid rgba(240,223,160,.2);
+    box-shadow: 0 20px 40px rgba(12,43,31,.3);
+  }
+  .main-nav a,
+  .site-header .main-nav a { color:#fffdf7; }
+  .main-nav a:hover,
+  .main-nav a.active,
+  .site-header .main-nav a:hover,
+  .site-header .main-nav a.active { color:#f0d56f; }
+}
+:root[data-theme="dark"] .main-nav,
+:root[data-theme="dark"] .site-header .main-nav { background:rgba(16,52,38,.99) !important; }
