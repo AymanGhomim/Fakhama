@@ -1,15 +1,26 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import "./globals.css";
+import { getCmsSettings } from "../lib/cms";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-export const metadata: Metadata = {
-  title: "معلم دهانات بالرياض | دهانات وديكورات فخامة",
-  description: "دهانات وديكورات بالرياض: دهانات داخلية وخارجية، جبس بورد، بديل رخام وخشب، فوم وورق جدران. اطلب معاينة وعرض سعر.",
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getCmsSettings();
+  return {
+  title: settings.seoTitle,
+  description: settings.seoDescription,
   keywords: ["معلم دهانات بالرياض", "دهانات الرياض", "جبس بورد بالرياض", "بديل رخام", "ديكورات فوم", "ورق جدران", "دهان ايبوكسي", "صباغ بالرياض"],
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   ...(siteUrl ? { metadataBase: new URL(siteUrl), alternates: { canonical: "/" } } : {}),
-  openGraph: { type: "website", locale: "ar_SA", title: "معلم دهانات بالرياض | دهانات وديكورات فخامة", description: "دهانات وديكورات وجبس بورد وبديل رخام وخشب في الرياض.", ...(siteUrl ? { url: siteUrl, images: ["/img/hero.jpg"] } : {}) },
-};
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ar" dir="rtl"><body>{children}</body></html>;
+  openGraph: { type: "website", locale: "ar_SA", title: settings.seoTitle, description: settings.seoDescription, ...(siteUrl ? { url: siteUrl, images: ["/img/client-gray-room.jpg"] } : {}) },
+  };
+}
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const settings = await getCmsSettings();
+  const themeStyle = {
+    "--brand-emerald": settings.emerald,
+    "--brand-cream": settings.cream,
+    "--brand-beige": settings.beige,
+  } as CSSProperties;
+  return <html lang="ar" dir="rtl"><body style={themeStyle}>{children}</body></html>;
 }

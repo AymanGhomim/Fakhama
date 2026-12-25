@@ -3,6 +3,7 @@ import Script from "next/script";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getService, serviceDetails } from "../../services";
+import { getCmsSettings, getPublicService } from "../../../lib/cms";
 
 export function generateStaticParams() {
   return serviceDetails.map(({ slug }) => ({ slug }));
@@ -10,7 +11,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const service = getService(slug);
+  const service = await getPublicService(slug) ?? getService(slug);
   if (!service) return { title: "الخدمة غير موجودة" };
   return {
     title: `${service.title} بالرياض | دهانات وديكورات فخامة`,
@@ -26,10 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const service = getService(slug);
+  const service = await getPublicService(slug) ?? getService(slug);
   if (!service) notFound();
+  const settings = await getCmsSettings();
   const message = `السلام عليكم، أرغب في عرض سعر لخدمة: ${service.title}. الموقع: الرياض.`;
-  const quoteUrl = `https://wa.me/967737446671?text=${encodeURIComponent(message)}`;
+  const quoteUrl = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(message)}`;
+  const phone = settings.phone.replace(/[^+\d]/g, "");
 
   return <>
     <Script src="/js/theme.js" strategy="afterInteractive" />
@@ -67,7 +70,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           </div>
           <div className="service-detail-actions">
             <a className="btn btn-gold btn-lg" href={quoteUrl} target="_blank" rel="noopener noreferrer">اطلب عرض سعر عبر واتساب</a>
-            <a className="btn service-call-btn" href="tel:+967737446671">اتصل بنا</a>
+            <a className="btn service-call-btn" href={`tel:${phone}`}>اتصل بنا</a>
           </div>
         </div>
         <div className="service-detail-image"><img src={`/img/${service.image}`} alt={service.title} width="900" height="620" fetchPriority="high" /></div>
@@ -94,13 +97,13 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       </aside>
     </div>
     </main>
-    <a href="tel:+967737446671" className="call-float" aria-label="اتصل بنا على +967 737 446 671">
+    <a href={`tel:${phone}`} className="call-float" aria-label={`اتصل بنا على ${settings.phone}`}>
       <svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/></svg>
     </a>
     <footer className="site-footer service-page-footer">
       <div className="container service-page-footer-inner">
         <div><strong>دهانات وديكورات فخامة</strong><p>خدمات دهانات وديكور وتشطيب في الرياض.</p></div>
-        <div className="service-page-footer-links"><Link href="/#services">كل الخدمات</Link><Link href="/#contact">تواصل معنا</Link><a href="tel:+967737446671">+967 737 446 671</a></div>
+        <div className="service-page-footer-links"><Link href="/#services">كل الخدمات</Link><Link href="/#contact">تواصل معنا</Link><a href={`tel:${phone}`}>{settings.phone}</a></div>
       </div>
       <div className="footer-bottom"><p>© 2026 دهانات وديكورات فخامة — جميع الحقوق محفوظة</p></div>
     </footer>

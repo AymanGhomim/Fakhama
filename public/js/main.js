@@ -6,12 +6,12 @@ document.querySelectorAll(".color-swatch").forEach(swatch => {
   swatch.addEventListener("click", () => {
     document.querySelectorAll(".color-swatch").forEach(button => button.setAttribute("aria-pressed", "false"));
     swatch.setAttribute("aria-pressed", "true");
-    colorPreview.style.setProperty("--preview-color", swatch.dataset.color);
-    selectedColorName.textContent = swatch.dataset.colorName;
+    if (colorPreview) colorPreview.style.setProperty("--preview-color", swatch.dataset.color);
+    if (selectedColorName) selectedColorName.textContent = swatch.dataset.colorName;
   });
 });
 
-faqList.querySelectorAll(".faq-item").forEach(item => {
+faqList?.querySelectorAll(".faq-item").forEach(item => {
   const btn = item.querySelector(".faq-q");
   const ans = item.querySelector(".faq-a");
   btn.addEventListener("click", () => {
@@ -37,18 +37,18 @@ header.classList.toggle("scrolled", scrollY > 40);
 /* ===== قائمة الموبايل ===== */
 const nav = document.getElementById("nav");
 const toggle = document.getElementById("navToggle");
-toggle.addEventListener("click", () => {
+toggle?.addEventListener("click", () => {
   const open = nav.classList.toggle("open");
   toggle.classList.toggle("open", open);
   toggle.setAttribute("aria-expanded", open);
   toggle.setAttribute("aria-label", open ? "إغلاق القائمة" : "فتح القائمة");
 });
-nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+nav?.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
   nav.classList.remove("open"); toggle.classList.remove("open");
 }));
 
 /* ===== فلترة المعرض ===== */
-document.getElementById("filterBar").addEventListener("click", e => {
+document.getElementById("filterBar")?.addEventListener("click", e => {
   const btn = e.target.closest(".filter-btn");
   if (!btn) return;
   document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
@@ -63,10 +63,12 @@ document.getElementById("filterBar").addEventListener("click", e => {
 const range = document.getElementById("baRange");
 const before = document.getElementById("baBefore");
 const handle = document.getElementById("baHandle");
-range.addEventListener("input", () => {
-  before.style.width = range.value + "%";
-  handle.style.right = range.value + "%";
-});
+if (range && before && handle) {
+  range.addEventListener("input", () => {
+    before.style.width = range.value + "%";
+    handle.style.right = range.value + "%";
+  });
+}
 
 /* ===== عدّادات الإحصائيات ===== */
 const counters = document.querySelectorAll("[data-count]");
@@ -114,11 +116,12 @@ const navObs = new IntersectionObserver(entries => {
 sections.forEach(s => navObs.observe(s));
 
 /* ===== نموذج التواصل ===== */
-document.getElementById("contactForm").addEventListener("submit", e => {
+document.getElementById("contactForm")?.addEventListener("submit", async e => {
   e.preventDefault();
-  const form = e.target;
+  const form = e.currentTarget;
   const data = new FormData(form);
   const note = document.getElementById("formNote");
+  const popup = window.open("about:blank", "_blank");
   const message = [
     "السلام عليكم، أرغب في عرض سعر.",
     `الاسم: ${data.get("name")}`,
@@ -126,7 +129,20 @@ document.getElementById("contactForm").addEventListener("submit", e => {
     `الخدمة: ${data.get("service")}`,
     data.get("message") ? `التفاصيل: ${data.get("message")}` : "",
   ].filter(Boolean).join("\n");
-  const url = `https://wa.me/967737446671?text=${encodeURIComponent(message)}`;
-  window.open(url, "_blank", "noopener,noreferrer");
-  note.textContent = "تم تجهيز طلبك في واتساب. اضغط إرسال لإكمال الطلب.";
+  const whatsapp = String(data.get("whatsapp") || "967737446671").replace(/\D/g, "");
+  const whatsappUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
+  if (popup) popup.location.href = whatsappUrl;
+  const request = {
+    name: data.get("name"), phone: data.get("phone"), service: data.get("service"),
+    message: data.get("message"), website: data.get("website"),
+  };
+  try {
+    const response = await fetch("/api/contact", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(request) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "تعذر تسجيل الطلب.");
+    if (note) note.textContent = "تم تسجيل طلبك. أكمل إرسال التفاصيل من واتساب.";
+    form.reset();
+  } catch (error) {
+    if (note) note.textContent = error instanceof Error ? `${error.message} فتحنا واتساب لإكمال التواصل.` : "فتحنا واتساب لإكمال التواصل.";
+  }
 });
